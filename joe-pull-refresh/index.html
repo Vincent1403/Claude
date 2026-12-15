@@ -314,6 +314,13 @@ function tick(now){requestAnimationFrame(tick);
  }catch(e){console.error(e)}}
 requestAnimationFrame(tick);
 
+/* ---------- Downloads über den Artifact-Viewer (sonst normaler Link) ---------- */
+(async()=>{try{const dl=window.claude&&await claude.use('downloads');if(!dl)return;
+ document.querySelectorAll('a[download]').forEach(a=>a.addEventListener('click',async e=>{e.preventDefault();
+  const name=a.getAttribute('href').split('/').pop(),txt=a.textContent;
+  try{a.textContent='Lädt …';const blob=await (await fetch(a.href)).blob();a.textContent=txt;await dl.save({filename:name,data:blob})}
+  catch(err){a.textContent=txt;if(err&&err.code==='unavailable')location.href=a.href}}))}catch(e){}})();
+
 /* ---------- Render-Modus für den Videoexport: #render ---------- */
 if(location.hash==='#render'){document.body.innerHTML='<div id="rv" style="width:120px;height:80px;position:relative;color:#5b0f0c"><svg id="rsvg" style="position:absolute;left:31px;top:24px;width:58px;height:39.1px;overflow:visible"></svg></div>';
  document.body.style.cssText='margin:0;background:transparent';document.documentElement.style.background='transparent';
