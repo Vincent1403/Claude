@@ -91,6 +91,7 @@ html,body{background:var(--page);color:var(--ink);font-family:Satoshi,system-ui,
 .tbl tr:last-child td{border-bottom:0}
 .tbl th{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);font-weight:800;background:var(--panel)}
 .tbl td:first-child{font-weight:700;white-space:nowrap}
+.tbl a{color:var(--red);text-decoration:none}.tbl a:hover{text-decoration:underline}
 .note{font-size:14px;color:var(--mute);line-height:1.55;margin-top:12px;font-weight:500}
 </style>
 </head>
@@ -129,42 +130,50 @@ html,body{background:var(--page);color:var(--ink);font-family:Satoshi,system-ui,
    <button id="slow" aria-pressed="false">Zeitlupe</button>
   </div>
   <div class="seg">Ladezeit
-   <button data-load="0.4">0,4 s</button><button data-load="1.8" aria-pressed="true">1,8 s</button><button data-load="4">4 s</button>
+   <button data-load="1">1 s</button><button data-load="2.5" aria-pressed="true">2,5 s</button><button data-load="4">4 s (max.)</button>
   </div>
  </div>
 
  <div class="spec">
   <div class="eyebrow">jö App · Motion</div>
   <h1>Pull-to-Refresh</h1>
-  <p class="lead">Beim Ziehen zeichnet sich das jö-Logo, bei Erreichen der Schwelle fallen die Punkte ein. Während geladen wird, hüpfen die drei Punkte nacheinander. Am Ende landen sie mit der jö-Feder und neue Inhalte poppen oben ein. Zum Ausprobieren im Telefon nach unten ziehen.</p>
+  <p class="lead">Die Ladeanimation ist ein Video hinter dem Inhalt: Sobald man zieht, startet ein kurzer Build-up (das jö-Logo zeichnet sich), danach läuft ein nahtloser Loop mit hüpfenden Punkten, bis geladen ist, höchstens rund 4 s. Kein Abschluss-Bounce: Ist der Inhalt da, federt die Seite einfach zurück. Zum Ausprobieren im Telefon nach unten ziehen.</p>
 
   <h2>Ablauf</h2>
   <div class="steps" id="steps">
-   <div class="step" data-ph="pull"><div class="no">1</div><div><b>Ziehen</b><p>Der Inhalt folgt dem Finger mit Gummiband-Widerstand. Die Linien von j, ö-Bogen und Querstrich zeichnen sich proportional zum Weg. Ab 55 % poppen die Punkte nacheinander auf, noch schwebend.</p></div></div>
-   <div class="step" data-ph="armed"><div class="no">2</div><div><b>Schwelle erreicht</b><p>Bei <code>96 pt</code> ist das Logo fertig gezeichnet. Die Punkte fallen auf ihre Position und springen nach, das Logo macht einen kurzen Puls (+6 %), dazu leichtes Haptik-Feedback. Zurückziehen unter 86 pt hebt die Punkte wieder an.</p></div></div>
-   <div class="step" data-ph="loading"><div class="no">3</div><div><b>Laden</b><p>Loslassen: Der Inhalt federt auf die Halteposition <code>72 pt</code>. Die drei Punkte hüpfen als Welle, Versatz <code>0,12 s</code>, Zyklus <code>0,84 s</code>, mit Stauchen beim Landen. Mindestens ein ganzer Zyklus, damit nichts aufblitzt.</p></div></div>
-   <div class="step" data-ph="done"><div class="no">4</div><div><b>Fertig</b><p>Daten da: Der laufende Zyklus wird zu Ende gespielt, alle Punkte landen. Das Logo pulst einmal mit der jö-Feder als Bestätigung.</p></div></div>
-   <div class="step" data-ph="return"><div class="no">5</div><div><b>Zurück und neuer Inhalt</b><p>Der Inhalt federt auf 0 zurück, das Logo blendet mit dem Spalt aus. Oben öffnet sich Platz für die neue Karte (Flow-Kurve, 0,45 s) und schiebt die Liste nach unten, die Karte poppt darin auf (Pop-Kurve, 0,5 s).</p></div></div>
-   <div class="step" data-ph="cancel"><div class="no">–</div><div><b>Abbrechen</b><p>Loslassen unter der Schwelle: Der Inhalt federt zurück, die Linien ziehen sich mit dem Spalt zurück. Kein Laden.</p></div></div>
+   <div class="step" data-ph="pull"><div class="no">1</div><div><b>Ziehen · Build-up startet</b><p>Sobald sich der Spalt öffnet, startet das Video bei 0. Der Inhalt folgt dem Finger mit Gummiband-Widerstand und deckt das Video auf. Im Build-up (<code>1,0 s</code>) zeichnen sich j, ö-Bogen und Querstrich, dann poppen die drei Punkte nacheinander auf.</p></div></div>
+   <div class="step" data-ph="armed"><div class="no">2</div><div><b>Schwelle erreicht</b><p>Bei <code>96 pt</code> Versatz ist das Laden scharf geschaltet, dazu ein leichtes Haptik-Feedback. Das Video reagiert nicht auf die Schwelle, es läuft einfach weiter.</p></div></div>
+   <div class="step" data-ph="loading"><div class="no">3</div><div><b>Laden · Loop</b><p>Loslassen: Der Inhalt federt auf die Halteposition <code>72 pt</code>. Nach dem Build-up wiederholt sich der Loop (<code>1,0 s</code>): Die Punkte hüpfen als Welle, Anfang und Ende sind identisch, also kein sichtbarer Schnitt.</p></div></div>
+   <div class="step" data-ph="return"><div class="no">4</div><div><b>Zurück und neuer Inhalt</b><p>Daten da (spätestens nach rund 4 s): Der Inhalt federt ohne Überschwingen auf 0 zurück und schiebt sich über das Video. Kein Bounce, kein Abschluss-Puls. Das Video wird gestoppt und auf 0 gesetzt, sobald der Spalt zu ist. Die neue Karte öffnet sich oben und blendet ein.</p></div></div>
+   <div class="step" data-ph="cancel"><div class="no">–</div><div><b>Abbrechen</b><p>Loslassen unter der Schwelle: Der Inhalt federt zurück, das Video läuft weiter, bis es verdeckt ist, und wird dann zurückgesetzt.</p></div></div>
   </div>
+
+  <h2>Videodateien</h2>
+  <div class="tblw"><table class="tbl">
+   <tr><th>Datei</th><th>Inhalt</th></tr>
+   <tr><td><a href="video/joe-ptr-buildup.mp4" download>joe-ptr-buildup.mp4</a></td><td>Build-up, <code>1,0 s</code>, einmal abspielen</td></tr>
+   <tr><td><a href="video/joe-ptr-loop.mp4" download>joe-ptr-loop.mp4</a></td><td>Loop, <code>1,0 s</code>, nahtlos wiederholen</td></tr>
+   <tr><td><a href="video/joe-ptr-preview.mp4" download>joe-ptr-preview.mp4</a></td><td>Vorschau: Build-up + 3 Loops (4 s)</td></tr>
+   <tr><td><a href="video/joe-ptr-buildup-alpha.webm" download>…-alpha.webm</a> · <a href="video/joe-ptr-loop-alpha.webm" download>loop</a></td><td>Transparent (VP9 mit Alpha), für Android und Web</td></tr>
+   <tr><td><a href="video/joe-ptr-buildup-alpha.mov" download>…-alpha.mov</a> · <a href="video/joe-ptr-loop-alpha.mov" download>loop</a></td><td>Transparent (ProRes 4444), für iOS oder zur Weiterverarbeitung</td></tr>
+  </table></div>
+  <p class="note">Alle Dateien: 480 × 320 px (120 × 80 pt @4x), 60 fps. Das Logo ist 58 × 39 pt, mittig, Wein <code>#5B0F0C</code>; die MP4-Fassungen haben Sand <code>#F5F2EE</code> als Hintergrund, passend zur App-Fläche.</p>
 
   <h2>Werte für die Umsetzung</h2>
   <div class="tblw"><table class="tbl">
    <tr><th>Parameter</th><th>Wert</th></tr>
+   <tr><td>Video-Start</td><td>beim ersten Pixel Versatz; Stopp und Reset, wenn der Spalt wieder zu ist</td></tr>
+   <tr><td>Build-up</td><td><code>0–1,0 s</code>: j <code>0–0,45 s</code>, ö-Bogen <code>0,05–0,55 s</code>, Querstrich <code>0,40–0,70 s</code> (Flow-Kurve), Punkte poppen ab <code>0,55 / 0,63 / 0,71 s</code></td></tr>
+   <tr><td>Loop</td><td><code>1,0 s</code>: Sprung je Punkt <code>0,36 s</code>, Höhe 20 % Logohöhe, Versatz <code>0,12 s</code>, kurzes Stauchen beim Absprung und Landen, ab <code>0,80 s</code> Ruhe</td></tr>
+   <tr><td>Maximale Ladezeit</td><td>rund <code>4 s</code> (Build-up + 3 Loops). Dauert es länger, läuft der Loop weiter</td></tr>
    <tr><td>Auslöse-Schwelle</td><td><code>96 pt</code> Inhaltsversatz (Hysterese: zurück unter <code>86 pt</code>)</td></tr>
    <tr><td>Gummiband</td><td><code>off = R · (1 − 1 / (d · 0,9 / R + 1))</code>, <code>R = 240 pt</code>, d = Fingerweg (Schwelle nach rund 180 pt Fingerweg)</td></tr>
-   <tr><td>Halteposition</td><td><code>72 pt</code> während des Ladens</td></tr>
-   <tr><td>Logo</td><td>58 × 39 pt, Wein <code>#5B0F0C</code>, mittig im Spalt</td></tr>
-   <tr><td>Linien</td><td>j <code>0–45 %</code>, ö-Bogen <code>5–60 %</code>, Querstrich <code>50–85 %</code> des Wegs bis zur Schwelle, je Flow-Kurve</td></tr>
-   <tr><td>Punkte erscheinen</td><td>bei <code>55 / 67 / 79 %</code>, Pop-Kurve (back 1,5), schwebend 13 % Logohöhe über der Position</td></tr>
-   <tr><td>Punkte fallen</td><td>Fall <code>0,16 s</code>, 3 Nachsprünge mit je 42 % der Höhe, Versatz <code>0,05 s</code></td></tr>
-   <tr><td>Lade-Hüpfer</td><td>Höhe 20 % Logohöhe, Sprung <code>0,36 s</code>, Versatz <code>0,12 s</code>, Zyklus <code>0,84 s</code>, Stauchen beim Landen</td></tr>
-   <tr><td>Feder (Inhalt)</td><td>Steifigkeit <code>320</code>, Dämpfung <code>30</code>, Masse <code>1</code> (iOS: <code>response 0,35 · dampingFraction 0,84</code>)</td></tr>
-   <tr><td>Bestätigungs-Puls</td><td>jö-Feder: ein Ausschlag alle 4 Frames, jeder 40 % des vorigen, Amplitude +8 %</td></tr>
-   <tr><td>Neue Karte</td><td>Höhe 0 → voll mit Flow <code>0,45 s</code>, darin Pop <code>0,5 s</code> ab <code>0,08 s</code> (Skalierung 0,92 → 1, Deckkraft 0 → 1)</td></tr>
-   <tr><td>Reduzierte Bewegung</td><td>Kein Hüpfen: die Punkte pulsieren nur in der Deckkraft, keine Karten-Animation</td></tr>
+   <tr><td>Halteposition</td><td><code>72 pt</code> während des Ladens; Logo-Mitte bei <code>36 pt</code> unter der Leiste</td></tr>
+   <tr><td>Feder (Inhalt)</td><td>Steifigkeit <code>320</code>, Dämpfung <code>36</code> (kritisch, kein Überschwingen); iOS: <code>response 0,35 · dampingFraction 1,0</code></td></tr>
+   <tr><td>Neue Karte</td><td>Höhe 0 → voll mit Flow <code>0,45 s</code>, Einblenden und 8 pt Steigen ab <code>0,15 s</code></td></tr>
+   <tr><td>Reduzierte Bewegung</td><td>Logo steht fertig, die Punkte pulsieren nur in der Deckkraft</td></tr>
   </table></div>
-  <p class="note">Das Logo nutzt die Originalpfade aus dem Markenfilm. Für iOS und Android lässt sich der Ablauf als Lottie mit drei Segmenten (Ziehen, Laden-Schleife, Fertig) exportieren: Das Ziehen-Segment wird über den Fortschritt gesteuert, nicht über die Zeit.</p>
+  <p class="note">Das Logo nutzt die Originalpfade aus dem Markenfilm. Die Vorschau im Telefon rechnet live mit genau derselben Zeitleiste wie die Videodateien.</p>
  </div>
 </div>
 
@@ -211,33 +220,47 @@ const L=logoSVG(document.getElementById('ptrlogo'));
 
 /* ---------- Parameter ---------- */
 const TH=96,UNARM=86,HOLD=72,R=240,RES=.9;
-const HOVER=.13*LOGO_H,HOP=.20*LOGO_H,HOP_T=.36,HOP_GAP=.12,CYCLE=.84;
-const K=320,D=30;
+const K=320,D=36;                         /* kritisch gedämpft: kein Überschwingen */
 const rubber=d=>d<=0?0:R*(1-1/(d*RES/R+1));
+const MAXLOAD=4;
+
+/* ---------- Video-Zeitleiste (exakt so auch als Videodatei exportiert) ----------
+   Build-up 0–1,0 s: Linien zeichnen, Punkte poppen.  Loop 1,0 s: Punkte hüpfen als Welle, Anfang = Ende. */
+const BUILD=1.0,CYCLE=1.0,HOP=.20*LOGO_H,HOP_T=.36,HOP_GAP=.12;
+function buildUp(L,t){
+ const st=(k,q)=>{q=clamp(q);L.s[k].setAttribute('stroke-dashoffset',(L.s[k]._L*(1-q)).toFixed(2));L.s[k].style.visibility=q<=0?'hidden':'visible'};
+ st('J',eFlow(seg(t,0,.45)));st('R',eFlow(seg(t,.05,.55)));const bp=eFlow(seg(t,.40,.70));st('B',bp);L.cut.setAttribute('fill-opacity',seg(bp,.64,.70).toFixed(3));
+ L.dots.forEach((c,i)=>{c.style.opacity='';setDot(c,0,ePop(seg(t,.55+i*.08,.75+i*.08)),0)})}
+function loopAt(L,tl){strokes(L,1);
+ L.dots.forEach((c,i)=>{const ph=((tl-i*HOP_GAP)%CYCLE+CYCLE)%CYCLE;
+  if(RM){c.style.opacity=(.45+.55*(.5+.5*Math.cos(2*Math.PI*ph/CYCLE))).toFixed(3);setDot(c,0);return}
+  let y=0,k=0;if(ph<HOP_T){const q=ph/HOP_T;y=-HOP*4*q*(1-q);k=q<.3?-.45*Math.sin(Math.PI*q/.3):0}else{const d=ph-HOP_T;k=d<.2?Math.exp(-d/.05)*.8:0}
+  c.style.opacity='';setDot(c,y,1,k)})}
+function videoFrame(L,t){if(RM){strokes(L,1);loopAt(L,Math.max(0,t-BUILD));return}t<BUILD?buildUp(L,t):loopAt(L,t-BUILD)}
+window.videoFrame=videoFrame;window.VIDEO={BUILD,CYCLE};
 
 /* ---------- Zustand ---------- */
 const $=id=>document.getElementById(id);
 const scroller=$('scroller'),lgw=$('lgw'),screen=$('screen'),list=$('list'),phaseEl=$('phase'),hint=$('hint');
-let off=0,vel=0,target=0,state='idle';   /* idle | pull | armed | loading | done | return | cancel */
-let dragY=null,dragStart=0,armed=false,armT=-9,dotLvl=[0,0,0],dotDrop=[-9,-9,-9];
-let loadStart=0,loadDur=1.8,doneT=0,clock=0,slow=1,locked=false,fade=1;
-let pendingCard=null,cardAnim=null,offerIx=0;
+let off=0,vel=0,target=0,state='idle';   /* idle | pull | armed | loading | return | cancel */
+let dragY=null,dragStart=0,armed=false,vt=-1,loadStart=0,loadDur=2.5,clock=0,slow=1;
+let cardAnim=null,offerIx=0;
 const OFFERS=[['k','−30%','Obst und Gemüse bei BILLA','Nur heute'],['k w','×3','Dreifache Ös bei BIPA','Am Wochenende'],['k o','100','100 Ös für deine Bewertung','Neu in der App'],['k l','−20%','Kaffee bei BILLA PLUS','Gültig bis Mittwoch']];
 
-const PH={idle:'Bereit',pull:'1 · Ziehen',armed:'2 · Schwelle erreicht',loading:'3 · Laden',done:'4 · Fertig',return:'5 · Zurück',cancel:'Abbrechen'};
+const PH={idle:'Bereit',pull:'1 · Ziehen · Build-up',armed:'2 · Schwelle erreicht',loading:'3 · Laden · Loop',return:'4 · Zurück',cancel:'Abbrechen'};
 let lastPh='';
 function showPhase(){const p=state;if(p===lastPh)return;lastPh=p;phaseEl.innerHTML=p==='idle'?'Bereit':'<b>'+PH[p]+'</b>';
  document.querySelectorAll('.step').forEach(s=>s.classList.toggle('on',s.dataset.ph===p))}
 
 /* ---------- Eingabe ---------- */
 let scale=1;
-function startDrag(y){if(state==='loading'||state==='done')return false;dragStart=y-(off>0?R/RES*(1/(1-Math.min(off,R-1)/R)-1):0);dragY=y;state='pull';vel=0;hideHint();return true}
+function startDrag(y){if(state==='loading')return false;dragStart=y-(off>0?R/RES*(1/(1-Math.min(off,R-1)/R)-1):0);dragY=y;state='pull';vel=0;hideHint();return true}
 function moveDrag(y){if(dragY===null)return;dragY=y;off=rubber((y-dragStart));
- if(!armed&&off>=TH){armed=true;armT=clock;for(let i=0;i<3;i++)dotDrop[i]=clock+i*.05;if(navigator.vibrate)try{navigator.vibrate(8)}catch(e){}}
+ if(!armed&&off>=TH){armed=true;if(navigator.vibrate)try{navigator.vibrate(8)}catch(e){}}
  else if(armed&&off<UNARM){armed=false}
  state=armed?'armed':'pull'}
 function endDrag(){if(dragY===null)return;dragY=null;
- if(armed){state='loading';target=HOLD;loadStart=clock;locked=true}else{state='cancel';target=0}}
+ if(armed){state='loading';target=HOLD;loadStart=clock}else{state='cancel';target=0}}
 screen.addEventListener('pointerdown',e=>{if(demo)return;if(startDrag(e.clientY/scale)){screen.setPointerCapture(e.pointerId);screen.classList.add('grab')}});
 screen.addEventListener('pointermove',e=>{if(demo)return;moveDrag(e.clientY/scale)});
 const up=()=>{if(demo)return;screen.classList.remove('grab');endDrag()};
@@ -249,12 +272,12 @@ let demo=null;
 $('demo').onclick=()=>{if(state!=='idle')return;demo={t:0}};
 function runDemo(dt){if(!demo)return;demo.t+=dt;const t=demo.t;
  if(t<.05){startDrag(0);return}
- const d=260*eFlow(seg(t,.05,1.05));moveDrag(d);
- if(t>1.3){endDrag();demo=null}}
+ const d=230*eFlow(seg(t,.05,.75));moveDrag(d);
+ if(t>.85){endDrag();demo=null}}
 $('slow').onclick=e=>{slow=slow===1?.25:1;e.target.setAttribute('aria-pressed',slow!==1)};
 document.querySelectorAll('[data-load]').forEach(b=>b.onclick=()=>{loadDur=+b.dataset.load;document.querySelectorAll('[data-load]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
 
-/* ---------- Neue Karte ---------- */
+/* ---------- Neue Karte: Platz öffnet sich (Flow 0,45 s), Karte blendet ein und steigt 8 pt – kein Überschwingen ---------- */
 function insertCard(){const o=OFFERS[offerIx++%OFFERS.length];const c=document.createElement('div');c.className='card';
  c.innerHTML=`<div class="${o[0]}">${o[1]}</div><div><span class="new">Neu</span><b>${o[2]}</b><em>${o[3]}</em></div>`;
  list.prepend(c);const h=c.offsetHeight;
@@ -262,35 +285,18 @@ function insertCard(){const o=OFFERS[offerIx++%OFFERS.length];const c=document.c
  if(RM)return;
  c.style.height='0px';c.style.marginBottom='0px';c.style.opacity=0;
  cardAnim={t0:clock,c,h}}
-/* Neue Karte: Platz öffnet sich (Flow 0,45 s) und schiebt die Liste nach unten, die Karte poppt darin auf (Pop 0,5 s) */
 function animCards(){if(!cardAnim)return;const t=clock-cardAnim.t0,{c,h}=cardAnim;
- const q=eFlow(seg(t,0,.45)),p=seg(t,.08,.58);
+ const q=eFlow(seg(t,0,.45)),p=eFlow(seg(t,.15,.55));
  c.style.height=(h*q).toFixed(2)+'px';c.style.marginBottom=(10*q).toFixed(2)+'px';
- c.style.opacity=clamp(p*2.5);c.style.transform=`scale(${lerp(.92,1,ePop(p)).toFixed(4)})`;
- if(t>=.58){c.style.cssText='';cardAnim=null}}
+ c.style.opacity=p.toFixed(3);c.style.transform=`translateY(${(8*(1-p)).toFixed(2)}px)`;
+ if(t>=.55){c.style.cssText='';cardAnim=null}}
 
 /* ---------- Bild ---------- */
 function render(){
  scroller.style.transform=`translateY(${off.toFixed(2)}px)`;
- /* Logo mittig im Spalt, minimal 14 pt unter der Leiste */
- const gapC=Math.max(off/2,0);lgw.style.transform=`translateY(${(gapC-19.5).toFixed(2)}px) scale(${logoScale().toFixed(4)})`;
- const prog=locked?1:clamp(off/TH);strokes(L,prog);
- lgw.style.opacity=locked?clamp((off-14)/(HOLD*.6)):clamp(off/24);
- /* Punkte */
- L.dots.forEach((c,i)=>{
-  if(locked&&state!=='armed'){dotLoading(c,i);return}
-  const appear=ePop(seg(prog,.55+i*.12,.67+i*.12));
-  if(armed){const b=bounceY(clock-dotDrop[i],HOVER);setDot(c,b.y,appear,b.k);dotLvl[i]=-b.y}
-  else{dotLvl[i]=lerp(dotLvl[i],HOVER,.25);setDot(c,-dotLvl[i],appear,0)}})}
-function logoScale(){let s=.86+.14*clamp(off/TH);if(armed||locked){s=1+.06*jPulse(clock-armT)}
- if(state==='done'||state==='return')s=1+.08*jPulse(clock-doneT);return s}
-function hopAt(c,i,tl){const ph=((tl-i*HOP_GAP)%CYCLE+CYCLE)%CYCLE;
- if(RM){c.style.opacity=.45+.55*(.5+.5*Math.cos(2*Math.PI*ph/CYCLE));setDot(c,0);return}
- let y=0,k=0;if(ph<HOP_T){const q=ph/HOP_T;y=-HOP*4*q*(1-q)}else{const d=ph-HOP_T;k=d<.16?Math.exp(-d/.045)*.8:0}
- setDot(c,y,1,k)}
-function dotLoading(c,i){
- if(state==='loading'){const tl=clock-loadStart-.18;if(tl<0){/* erst die Fall-Animation fertig spielen */const b=bounceY(clock-dotDrop[i],HOVER);setDot(c,b.y,1,b.k);return}hopAt(c,i,tl);return}
- c.style.opacity='';setDot(c,0,1,0)}
+ /* Video liegt fest hinter dem Inhalt, Logo-Mitte auf halber Halteposition; der Inhalt deckt es beim Ziehen auf */
+ lgw.style.transform=`translateY(${(HOLD/2-19.5).toFixed(2)}px)`;
+ if(vt>=0)videoFrame(L,vt);lgw.style.visibility=vt>=0?'visible':'hidden'}
 
 /* ---------- Schleife ---------- */
 let last=performance.now();
@@ -298,16 +304,20 @@ function tick(now){requestAnimationFrame(tick);
  try{
  let dt=Math.min(.05,(now-last)/1000)*slow;last=now;clock+=dt;
  runDemo(dt);
- if(state==='loading'){const tl=clock-loadStart-.18,need=Math.max(loadDur,CYCLE);
-  /* fertig erst, wenn alle drei Punkte gelandet sind und die Stauchung abgeklungen ist (Zyklusposition 0,76–0,84 s) */
-  const m=((tl%CYCLE)+CYCLE)%CYCLE;if(tl>=need&&(RM||m>=HOP_T+2*HOP_GAP+.16)){state='done';doneT=clock;armed=false}}
- if(state==='done'&&clock-doneT>.35){state='return';target=0;insertCard()}
+ /* Video startet, sobald sich der Spalt öffnet, und läuft durch bis der Spalt wieder zu ist */
+ if(off>.5&&vt<0)vt=0;else if(vt>=0)vt+=dt;
+ if(state==='loading'&&clock-loadStart>=Math.min(loadDur,MAXLOAD)){state='return';target=0;armed=false;insertCard()}
  if(dragY===null){/* Feder (semi-implizit) */const sub=4,h=dt/sub;for(let i=0;i<sub;i++){const a=-K*(off-target)-D*vel;vel+=a*h;off+=vel*h}
   if(RM&&state!=='loading'){off=lerp(off,target,.35)}}
- if((state==='cancel'||state==='return')&&Math.abs(off)<.3&&Math.abs(vel)<5){off=0;vel=0;state='idle';locked=false;armed=false;dotLvl=[0,0,0]}
+ if((state==='cancel'||state==='return')&&off<.3&&Math.abs(vel)<5){off=0;vel=0;state='idle';armed=false;vt=-1}
  render();animCards();showPhase();
  }catch(e){console.error(e)}}
 requestAnimationFrame(tick);
+
+/* ---------- Render-Modus für den Videoexport: #render ---------- */
+if(location.hash==='#render'){document.body.innerHTML='<div id="rv" style="width:120px;height:80px;position:relative;color:#5b0f0c"><svg id="rsvg" style="position:absolute;left:31px;top:24px;width:58px;height:39.1px;overflow:visible"></svg></div>';
+ document.body.style.cssText='margin:0;background:transparent';document.documentElement.style.background='transparent';
+ window.RL=logoSVG(document.getElementById('rsvg'))}
 
 /* ---------- Skalierung des Telefons ---------- */
 function fit(){const w=$('fit').clientWidth;scale=Math.min(1,w/376);$('phone').style.transform=scale<1?`scale(${scale})`:'';$('fit').style.height=(780*scale)+'px'}
