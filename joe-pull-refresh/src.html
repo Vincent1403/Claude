@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>jö Pull-to-Refresh</title>
+<style>
+@font-face{font-family:"Satoshi";src:url(data:font/woff2;base64,__FONT__) format("woff2");font-weight:300 900;font-display:block}
+:root{
+ --wine:#5b0f0c;--orange:#f9781e;--red:#e8371a;--lorange:#ffb37c;--lilac:#ebe8ee;--sand:#f5f2ee;--beige:#f4f1ea;
+ --jg:radial-gradient(128.6% 191.1% at -18.4% 123.6%,#5c3048 0%,#663047 2%,#8c3044 8%,#a83041 14%,#b93040 20%,#c02031 24%,#ef2700 55%,#f23e10 74%,#fb6321 90%,#ff7024 96%);
+ --kg:linear-gradient(to bottom right,#b2333a 0%,#dc4220 42%,#e45a28 66%,#ec7b39 100%);
+ --ink:#1f1412;--mute:#7a6c68;--line:#e6e0da;--page:#fff;--panel:#faf8f6;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#f5efe9;--mute:#b3a7a2;--line:#3a302d;--page:#171211;--panel:#201918}}
+:root[data-theme="dark"]{--ink:#f5efe9;--mute:#b3a7a2;--line:#3a302d;--page:#171211;--panel:#201918}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{background:var(--page);color:var(--ink);font-family:Satoshi,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:40px 24px 80px;display:grid;grid-template-columns:auto 1fr;gap:56px;align-items:start}
+@media (max-width:860px){.wrap{grid-template-columns:minmax(0,1fr);gap:32px;padding:24px 16px 64px}}
+.stagecol{position:sticky;top:24px;display:flex;flex-direction:column;align-items:center;gap:16px}
+@media (max-width:860px){.stagecol{position:static}}
+
+/* ---------- Telefon ---------- */
+.fit{width:376px;max-width:100%}
+.phone{width:376px;height:780px;border-radius:52px;background:#111;padding:8px;box-shadow:0 30px 60px -20px rgba(60,20,10,.35);transform-origin:top left}
+.screen{position:relative;width:100%;height:100%;border-radius:44px;overflow:hidden;background:var(--sand);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;color:#1f1412;clip-path:inset(0 round 44px)}
+.screen.grab{cursor:grabbing}
+.status{position:absolute;left:0;right:0;top:0;height:50px;display:flex;justify-content:space-between;align-items:center;padding:6px 30px 0;font-weight:700;font-size:15px;z-index:5;background:#fff}
+.island{position:absolute;left:50%;top:11px;width:112px;height:32px;margin-left:-56px;border-radius:20px;background:#000}
+.sicons{display:flex;gap:6px;align-items:center}
+.sicons i{display:block;background:#1f1412;border-radius:2px}
+.topbar{position:absolute;left:0;right:0;top:50px;height:54px;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 20px;z-index:5;border-bottom:1px solid #eee7e1}
+.topbar .lg{width:42px;color:var(--orange)}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--lilac);display:grid;place-items:center;font-weight:800;font-size:13px;color:var(--wine)}
+.ptr{position:absolute;left:0;right:0;top:104px;height:0;z-index:1;display:flex;justify-content:center;pointer-events:none}
+.ptr .lgw{position:absolute;left:50%;top:0;width:58px;height:39.1px;margin-left:-29px;color:var(--wine);will-change:transform,opacity}
+.ptr .lgw svg{width:100%;height:100%;display:block;overflow:visible}
+.scroller{position:absolute;left:0;right:0;top:104px;bottom:0;z-index:2;will-change:transform}
+.content{background:var(--sand);min-height:100%;padding:18px 16px 110px}
+.hello{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.sub{color:#7a6c68;font-size:14px;margin-top:4px;font-weight:500}
+.balance{margin-top:16px;border-radius:22px;background:var(--jg);color:#fff;padding:16px 18px;display:flex;align-items:center;justify-content:space-between}
+.balance .n{font-size:30px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.balance .n svg{width:26px;height:auto;display:block}
+.balance small{display:block;font-size:12px;font-weight:600;opacity:.85;margin-bottom:2px}
+.balance .btn{background:#fff;color:var(--wine);border-radius:999px;padding:9px 14px;font-weight:700;font-size:13px}
+.h2{font-size:17px;font-weight:800;margin:22px 2px 10px;display:flex;justify-content:space-between;align-items:baseline}
+.h2 span{font-size:13px;color:#7a6c68;font-weight:600}
+.list{position:relative}
+.card{background:#fff;overflow:hidden;box-sizing:border-box;border-radius:20px;padding:10px;display:flex;gap:12px;align-items:center;margin-bottom:10px;transform-origin:50% 0;will-change:transform,opacity}
+.card .k{width:64px;height:64px;border-radius:14px;flex:none;background:var(--kg);display:grid;place-items:center;color:#fff;font-weight:800;font-size:18px;letter-spacing:-.02em}
+.card .k.w{background:var(--wine)}.card .k.l{background:var(--lilac);color:var(--wine)}.card .k.o{background:var(--orange)}
+.card b{display:block;font-size:15px;font-weight:800;line-height:1.2}
+.card em{display:block;font-style:normal;font-size:12.5px;color:#7a6c68;margin-top:3px;font-weight:500}
+.card .new{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:var(--red);border-radius:999px;padding:2px 7px;margin-bottom:4px}
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:82px;background:#fff;border-top:1px solid #eee7e1;display:flex;justify-content:space-around;padding-top:12px;z-index:5}
+.tabbar i{width:24px;height:24px;border-radius:7px;background:#e4ddd6;display:block}
+.tabbar i.on{background:var(--orange)}
+.home{position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:#1f1412;z-index:6}
+.hint{position:absolute;left:50%;top:150px;transform:translateX(-50%);z-index:4;background:rgba(31,20,18,.82);color:#fff;font-size:13px;font-weight:700;border-radius:999px;padding:8px 14px;pointer-events:none;transition:opacity .3s;white-space:nowrap}
+
+/* ---------- Steuerung ---------- */
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.ctrl button,.seg button{font:inherit;font-weight:700;font-size:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:9px 16px;cursor:pointer}
+.ctrl button.pri{background:var(--jg);color:#fff;border-color:transparent}
+.ctrl button[aria-pressed="true"],.seg button[aria-pressed="true"]{background:var(--ink);color:var(--page);border-color:var(--ink)}
+.seg{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;font-size:13px;color:var(--mute);font-weight:600}
+.seg button{padding:6px 12px;font-size:13px}
+.phase{font-size:13px;font-weight:700;color:var(--mute);height:18px}
+.phase b{color:var(--ink)}
+
+/* ---------- Spec ---------- */
+.spec{min-width:0}
+.spec h1{font-size:clamp(30px,4.4vw,46px);font-weight:800;letter-spacing:-.03em;line-height:1.02}
+.spec .lead{font-size:17px;color:var(--mute);margin-top:12px;max-width:560px;line-height:1.5;font-weight:500}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--red);margin-bottom:10px}
+.spec h2{font-size:20px;font-weight:800;margin:40px 0 14px;letter-spacing:-.01em}
+.steps{display:grid;gap:8px}
+.step{display:grid;grid-template-columns:34px 1fr;gap:14px;padding:14px 16px;border:1px solid var(--line);border-radius:18px;background:var(--panel);transition:border-color .2s,box-shadow .2s}
+.step.on{border-color:var(--orange);box-shadow:0 0 0 1px var(--orange)}
+.step .no{width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--page);display:grid;place-items:center;font-weight:800;font-size:14px}
+.step.on .no{background:var(--jg);color:#fff}
+.step b{font-size:15px;font-weight:800;display:block}
+.step p{font-size:14px;color:var(--mute);line-height:1.5;margin-top:3px;font-weight:500}
+.step code,.tbl code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;background:var(--line);border-radius:6px;padding:1px 6px;color:var(--ink)}
+.tblw{overflow-x:auto;border:1px solid var(--line);border-radius:18px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;min-width:460px}
+.tbl th,.tbl td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.tbl th{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);font-weight:800;background:var(--panel)}
+.tbl td:first-child{font-weight:700;white-space:nowrap}
+.note{font-size:14px;color:var(--mute);line-height:1.55;margin-top:12px;font-weight:500}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="stagecol">
+  <div class="fit" id="fit">
+   <div class="phone" id="phone">
+    <div class="screen" id="screen">
+     <div class="status"><span>9:41</span><span class="island"></span><span class="sicons"><i style="width:17px;height:10px"></i><i style="width:15px;height:10px"></i><i style="width:24px;height:11px;border-radius:3px"></i></span></div>
+     <div class="topbar"><svg class="lg" id="toplogo"></svg><div class="avatar">KI</div></div>
+     <div class="ptr"><div class="lgw" id="lgw"><svg id="ptrlogo"></svg></div></div>
+     <div class="scroller" id="scroller">
+      <div class="content">
+       <div class="hello">Hallo Kian</div>
+       <div class="sub">Mehr von dem, was zählt.</div>
+       <div class="balance"><div><small>Dein Guthaben</small><div class="n"><span id="bal">1.240</span><svg viewBox="0 0 840 732" fill="currentColor" id="oes"></svg></div></div><div class="btn">Einlösen</div></div>
+       <div class="h2">Für dich <span>Alle ansehen</span></div>
+       <div class="list" id="list">
+        <div class="card"><div class="k">−25%</div><div><b>Frühstück bei BILLA</b><em>Gültig bis Sonntag</em></div></div>
+        <div class="card"><div class="k w">×2</div><div><b>Doppelte Ös bei BIPA</b><em>Auf alle Pflegeprodukte</em></div></div>
+        <div class="card"><div class="k l">50</div><div><b>50 Ös geschenkt</b><em>Ab einem Einkauf von 30 €</em></div></div>
+        <div class="card"><div class="k o">−15%</div><div><b>Getränke bei PENNY</b><em>Diese Woche</em></div></div>
+       </div>
+      </div>
+     </div>
+     <div class="tabbar"><i class="on"></i><i></i><i></i><i></i></div>
+     <div class="home"></div>
+     <div class="hint" id="hint">↓ Nach unten ziehen</div>
+    </div>
+   </div>
+  </div>
+  <div class="phase" id="phase">Bereit</div>
+  <div class="ctrl">
+   <button class="pri" id="demo">Demo abspielen</button>
+   <button id="slow" aria-pressed="false">Zeitlupe</button>
+  </div>
+  <div class="seg">Ladezeit
+   <button data-load="0.4">0,4 s</button><button data-load="1.8" aria-pressed="true">1,8 s</button><button data-load="4">4 s</button>
+  </div>
+ </div>
+
+ <div class="spec">
+  <div class="eyebrow">jö App · Motion</div>
+  <h1>Pull-to-Refresh</h1>
+  <p class="lead">Beim Ziehen zeichnet sich das jö-Logo, bei Erreichen der Schwelle fallen die Punkte ein. Während geladen wird, hüpfen die drei Punkte nacheinander. Am Ende landen sie mit der jö-Feder und neue Inhalte poppen oben ein. Zum Ausprobieren im Telefon nach unten ziehen.</p>
+
+  <h2>Ablauf</h2>
+  <div class="steps" id="steps">
+   <div class="step" data-ph="pull"><div class="no">1</div><div><b>Ziehen</b><p>Der Inhalt folgt dem Finger mit Gummiband-Widerstand. Die Linien von j, ö-Bogen und Querstrich zeichnen sich proportional zum Weg. Ab 55 % poppen die Punkte nacheinander auf, noch schwebend.</p></div></div>
+   <div class="step" data-ph="armed"><div class="no">2</div><div><b>Schwelle erreicht</b><p>Bei <code>96 pt</code> ist das Logo fertig gezeichnet. Die Punkte fallen auf ihre Position und springen nach, das Logo macht einen kurzen Puls (+6 %), dazu leichtes Haptik-Feedback. Zurückziehen unter 86 pt hebt die Punkte wieder an.</p></div></div>
+   <div class="step" data-ph="loading"><div class="no">3</div><div><b>Laden</b><p>Loslassen: Der Inhalt federt auf die Halteposition <code>72 pt</code>. Die drei Punkte hüpfen als Welle, Versatz <code>0,12 s</code>, Zyklus <code>0,84 s</code>, mit Stauchen beim Landen. Mindestens ein ganzer Zyklus, damit nichts aufblitzt.</p></div></div>
+   <div class="step" data-ph="done"><div class="no">4</div><div><b>Fertig</b><p>Daten da: Der laufende Zyklus wird zu Ende gespielt, alle Punkte landen. Das Logo pulst einmal mit der jö-Feder als Bestätigung.</p></div></div>
+   <div class="step" data-ph="return"><div class="no">5</div><div><b>Zurück und neuer Inhalt</b><p>Der Inhalt federt auf 0 zurück, das Logo blendet mit dem Spalt aus. Oben öffnet sich Platz für die neue Karte (Flow-Kurve, 0,45 s) und schiebt die Liste nach unten, die Karte poppt darin auf (Pop-Kurve, 0,5 s).</p></div></div>
+   <div class="step" data-ph="cancel"><div class="no">–</div><div><b>Abbrechen</b><p>Loslassen unter der Schwelle: Der Inhalt federt zurück, die Linien ziehen sich mit dem Spalt zurück. Kein Laden.</p></div></div>
+  </div>
+
+  <h2>Werte für die Umsetzung</h2>
+  <div class="tblw"><table class="tbl">
+   <tr><th>Parameter</th><th>Wert</th></tr>
+   <tr><td>Auslöse-Schwelle</td><td><code>96 pt</code> Inhaltsversatz (Hysterese: zurück unter <code>86 pt</code>)</td></tr>
+   <tr><td>Gummiband</td><td><code>off = R · (1 − 1 / (d · 0,9 / R + 1))</code>, <code>R = 240 pt</code>, d = Fingerweg (Schwelle nach rund 180 pt Fingerweg)</td></tr>
+   <tr><td>Halteposition</td><td><code>72 pt</code> während des Ladens</td></tr>
+   <tr><td>Logo</td><td>58 × 39 pt, Wein <code>#5B0F0C</code>, mittig im Spalt</td></tr>
+   <tr><td>Linien</td><td>j <code>0–45 %</code>, ö-Bogen <code>5–60 %</code>, Querstrich <code>50–85 %</code> des Wegs bis zur Schwelle, je Flow-Kurve</td></tr>
+   <tr><td>Punkte erscheinen</td><td>bei <code>55 / 67 / 79 %</code>, Pop-Kurve (back 1,5), schwebend 13 % Logohöhe über der Position</td></tr>
+   <tr><td>Punkte fallen</td><td>Fall <code>0,16 s</code>, 3 Nachsprünge mit je 42 % der Höhe, Versatz <code>0,05 s</code></td></tr>
+   <tr><td>Lade-Hüpfer</td><td>Höhe 20 % Logohöhe, Sprung <code>0,36 s</code>, Versatz <code>0,12 s</code>, Zyklus <code>0,84 s</code>, Stauchen beim Landen</td></tr>
+   <tr><td>Feder (Inhalt)</td><td>Steifigkeit <code>320</code>, Dämpfung <code>30</code>, Masse <code>1</code> (iOS: <code>response 0,35 · dampingFraction 0,84</code>)</td></tr>
+   <tr><td>Bestätigungs-Puls</td><td>jö-Feder: ein Ausschlag alle 4 Frames, jeder 40 % des vorigen, Amplitude +8 %</td></tr>
+   <tr><td>Neue Karte</td><td>Höhe 0 → voll mit Flow <code>0,45 s</code>, darin Pop <code>0,5 s</code> ab <code>0,08 s</code> (Skalierung 0,92 → 1, Deckkraft 0 → 1)</td></tr>
+   <tr><td>Reduzierte Bewegung</td><td>Kein Hüpfen: die Punkte pulsieren nur in der Deckkraft, keine Karten-Animation</td></tr>
+  </table></div>
+  <p class="note">Das Logo nutzt die Originalpfade aus dem Markenfilm. Für iOS und Android lässt sich der Ablauf als Lottie mit drei Segmenten (Ziehen, Laden-Schleife, Fertig) exportieren: Das Ziehen-Segment wird über den Fortschritt gesteuert, nicht über die Zeit.</p>
+ </div>
+</div>
+
+<script>
+const LP=__LOGO__;
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NS='http://www.w3.org/2000/svg';
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const seg=(t,a,b)=>clamp((t-a)/(b-a));
+const lerp=(a,b,p)=>a+(b-a)*p;
+const eFlow=p=>p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;
+const ePop=p=>{const c1=1.5,c3=c1+1;return 1+c3*Math.pow(p-1,3)+c1*Math.pow(p-1,2)};
+const SH=4/24,ST=SH/Math.log(1/.4);
+const jFeder=s=>s<=0?0:1-Math.exp(-s/ST)*Math.cos(Math.PI*s/SH);   /* 0 → 1 */
+const jPulse=s=>s<=0?0:Math.exp(-s/ST)*Math.sin(Math.PI*s/SH);      /* 0 → Ausschlag → 0 */
+
+/* ---------- Logo ---------- */
+const LOGO_H=182.86;let uid=0;
+function logoSVG(svg){const id='l'+(uid++);
+ svg.setAttribute('viewBox','0 0 271.15 182.86');
+ svg.innerHTML=`<defs>
+<mask id="${id}J" maskUnits="userSpaceOnUse" x="-20" y="-80" width="320" height="290"><path class="sJ" d="${LP.JC}" fill="none" stroke="#fff" stroke-width="30"/></mask>
+<mask id="${id}B" maskUnits="userSpaceOnUse" x="-20" y="-80" width="320" height="290"><path class="sB" d="${LP.BC}" fill="none" stroke="#fff" stroke-width="34" stroke-linecap="round"/></mask>
+<mask id="${id}C" maskUnits="userSpaceOnUse" x="-20" y="-80" width="320" height="290"><rect x="-20" y="-80" width="320" height="290" fill="#fff"/><path class="cut" d="${LP.CUT}" fill="#000" fill-opacity="1"/><path d="${LP.E}" fill="#fff"/></mask></defs>
+<path d="${LP.J}" fill="currentColor" mask="url(#${id}J)"/>
+<path class="sR" d="${LP.RC2}" fill="none" stroke="currentColor" stroke-width="22.79" mask="url(#${id}C)"/>
+<path d="${LP.E}" fill="currentColor" mask="url(#${id}B)"/>
+<circle cx="87.99" cy="16.8" r="16.8" fill="currentColor"/><circle cx="152.94" cy="16.8" r="16.8" fill="currentColor"/><circle cx="207.17" cy="16.8" r="16.8" fill="currentColor"/>`;
+ const s={J:svg.querySelector('.sJ'),R:svg.querySelector('.sR'),B:svg.querySelector('.sB')};
+ for(const k in s){const L=LP.LEN[k==='R'?'RC2':k+'C']+2;s[k].setAttribute('stroke-dasharray',L+' '+L);s[k]._L=L}
+ return {s,dots:[...svg.querySelectorAll('circle')],cut:svg.querySelector('.cut')}}
+function setDot(c,y,s=1,k=0){const cx=+c.getAttribute('cx');c.setAttribute('transform',`translate(${cx} ${(33.6+y).toFixed(2)}) scale(${(s*(1+.12*k)).toFixed(4)} ${(s*(1-.16*k)).toFixed(4)}) translate(${-cx} -33.6)`)}
+function strokes(L,p){const st=(k,q)=>{q=clamp(q);L.s[k].setAttribute('stroke-dashoffset',(L.s[k]._L*(1-q)).toFixed(2));L.s[k].style.visibility=q<=0?'hidden':'visible'};
+ st('J',eFlow(seg(p,0,.45)));st('R',eFlow(seg(p,.05,.60)));const bp=eFlow(seg(p,.50,.85));st('B',bp);L.cut.setAttribute('fill-opacity',seg(bp,.64,.70).toFixed(3))}
+/* Bounce: fällt aus Höhe h0, springt n-mal nach (je el der Höhe); k = Stauchung beim Landen */
+function bounceY(tt,h0,fall=.16,el=.42,n=3){if(tt<0)return{y:-h0,k:0};let y=0,k=0;
+ if(tt<fall){const p=tt/fall;y=-h0*(1-p*p)}else{let t=fall;for(let i=1;i<=n;i++){const r=Math.pow(el,i),T=2*fall*Math.sqrt(r);if(tt<t+T){const q=(tt-t)/T;y=-h0*r*4*q*(1-q);break}t+=T}}
+ let t=fall;const lands=[[fall,h0]];for(let i=1;i<=n;i++){const r=Math.pow(el,i);t+=2*fall*Math.sqrt(r);lands.push([t,h0*r])}
+ lands.forEach(([lt,lh])=>{const d=tt-lt;if(d>=0&&d<.16)k=Math.max(k,Math.sqrt(lh/h0)*Math.exp(-d/.045))});return{y,k}}
+
+const topL=logoSVG(document.getElementById('toplogo'));strokes(topL,1);topL.dots.forEach(c=>setDot(c,0));
+document.getElementById('oes').innerHTML=`<circle cx="383" cy="67" r="67"/><path d="M165,134c37,0,67-30,67-67S202,0,165,0s-67,30-67,67,29,67,67,67Z"/><path d="M762,522l-52-11c-24-5-36-15-36-30s15-27,38-27,40,14,40,38h82c0-65-46-105-119-105s-123,40-123,100,31,80,82,92l54,11c17,4,28,11,28,27s-14,27-41,27-47-14-59-45l-75,26c10,55,58,87,129,87s130-40,130-103-24-75-78-87Z"/><path d="M289,510c154,0,292-94,353-250l-90-32c-11.2,32.6-26.9,61.8-46.2,87-48.5-78.1-136.4-127-234.8-127C119,188,0,306,0,459s120,273,277,273,268-114,265-263c-25,23-66,45-99,56-15,70-83,115-166,115s-190.9-95-178.5-202.4c35.1,44.6,105.7,72.4,190.5,72.4ZM271,280c73,0,132.9,39.8,161.7,101.7-41.2,25.4-89.1,39.3-140.7,39.3-81,0-133-32-133-73s51-68,112-68Z"/>`;
+const L=logoSVG(document.getElementById('ptrlogo'));
+
+/* ---------- Parameter ---------- */
+const TH=96,UNARM=86,HOLD=72,R=240,RES=.9;
+const HOVER=.13*LOGO_H,HOP=.20*LOGO_H,HOP_T=.36,HOP_GAP=.12,CYCLE=.84;
+const K=320,D=30;
+const rubber=d=>d<=0?0:R*(1-1/(d*RES/R+1));
+
+/* ---------- Zustand ---------- */
+const $=id=>document.getElementById(id);
+const scroller=$('scroller'),lgw=$('lgw'),screen=$('screen'),list=$('list'),phaseEl=$('phase'),hint=$('hint');
+let off=0,vel=0,target=0,state='idle';   /* idle | pull | armed | loading | done | return | cancel */
+let dragY=null,dragStart=0,armed=false,armT=-9,dotLvl=[0,0,0],dotDrop=[-9,-9,-9];
+let loadStart=0,loadDur=1.8,doneT=0,clock=0,slow=1,locked=false,fade=1;
+let pendingCard=null,cardAnim=null,offerIx=0;
+const OFFERS=[['k','−30%','Obst und Gemüse bei BILLA','Nur heute'],['k w','×3','Dreifache Ös bei BIPA','Am Wochenende'],['k o','100','100 Ös für deine Bewertung','Neu in der App'],['k l','−20%','Kaffee bei BILLA PLUS','Gültig bis Mittwoch']];
+
+const PH={idle:'Bereit',pull:'1 · Ziehen',armed:'2 · Schwelle erreicht',loading:'3 · Laden',done:'4 · Fertig',return:'5 · Zurück',cancel:'Abbrechen'};
+let lastPh='';
+function showPhase(){const p=state;if(p===lastPh)return;lastPh=p;phaseEl.innerHTML=p==='idle'?'Bereit':'<b>'+PH[p]+'</b>';
+ document.querySelectorAll('.step').forEach(s=>s.classList.toggle('on',s.dataset.ph===p))}
+
+/* ---------- Eingabe ---------- */
+let scale=1;
+function startDrag(y){if(state==='loading'||state==='done')return false;dragStart=y-(off>0?R/RES*(1/(1-Math.min(off,R-1)/R)-1):0);dragY=y;state='pull';vel=0;hideHint();return true}
+function moveDrag(y){if(dragY===null)return;dragY=y;off=rubber((y-dragStart));
+ if(!armed&&off>=TH){armed=true;armT=clock;for(let i=0;i<3;i++)dotDrop[i]=clock+i*.05;if(navigator.vibrate)try{navigator.vibrate(8)}catch(e){}}
+ else if(armed&&off<UNARM){armed=false}
+ state=armed?'armed':'pull'}
+function endDrag(){if(dragY===null)return;dragY=null;
+ if(armed){state='loading';target=HOLD;loadStart=clock;locked=true}else{state='cancel';target=0}}
+screen.addEventListener('pointerdown',e=>{if(demo)return;if(startDrag(e.clientY/scale)){screen.setPointerCapture(e.pointerId);screen.classList.add('grab')}});
+screen.addEventListener('pointermove',e=>{if(demo)return;moveDrag(e.clientY/scale)});
+const up=()=>{if(demo)return;screen.classList.remove('grab');endDrag()};
+screen.addEventListener('pointerup',up);screen.addEventListener('pointercancel',up);
+function hideHint(){hint.style.opacity=0}
+
+/* ---------- Demo ---------- */
+let demo=null;
+$('demo').onclick=()=>{if(state!=='idle')return;demo={t:0}};
+function runDemo(dt){if(!demo)return;demo.t+=dt;const t=demo.t;
+ if(t<.05){startDrag(0);return}
+ const d=260*eFlow(seg(t,.05,1.05));moveDrag(d);
+ if(t>1.3){endDrag();demo=null}}
+$('slow').onclick=e=>{slow=slow===1?.25:1;e.target.setAttribute('aria-pressed',slow!==1)};
+document.querySelectorAll('[data-load]').forEach(b=>b.onclick=()=>{loadDur=+b.dataset.load;document.querySelectorAll('[data-load]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+
+/* ---------- Neue Karte ---------- */
+function insertCard(){const o=OFFERS[offerIx++%OFFERS.length];const c=document.createElement('div');c.className='card';
+ c.innerHTML=`<div class="${o[0]}">${o[1]}</div><div><span class="new">Neu</span><b>${o[2]}</b><em>${o[3]}</em></div>`;
+ list.prepend(c);const h=c.offsetHeight;
+ if(list.children.length>5)list.lastElementChild.remove();
+ if(RM)return;
+ c.style.height='0px';c.style.marginBottom='0px';c.style.opacity=0;
+ cardAnim={t0:clock,c,h}}
+/* Neue Karte: Platz öffnet sich (Flow 0,45 s) und schiebt die Liste nach unten, die Karte poppt darin auf (Pop 0,5 s) */
+function animCards(){if(!cardAnim)return;const t=clock-cardAnim.t0,{c,h}=cardAnim;
+ const q=eFlow(seg(t,0,.45)),p=seg(t,.08,.58);
+ c.style.height=(h*q).toFixed(2)+'px';c.style.marginBottom=(10*q).toFixed(2)+'px';
+ c.style.opacity=clamp(p*2.5);c.style.transform=`scale(${lerp(.92,1,ePop(p)).toFixed(4)})`;
+ if(t>=.58){c.style.cssText='';cardAnim=null}}
+
+/* ---------- Bild ---------- */
+function render(){
+ scroller.style.transform=`translateY(${off.toFixed(2)}px)`;
+ /* Logo mittig im Spalt, minimal 14 pt unter der Leiste */
+ const gapC=Math.max(off/2,0);lgw.style.transform=`translateY(${(gapC-19.5).toFixed(2)}px) scale(${logoScale().toFixed(4)})`;
+ const prog=locked?1:clamp(off/TH);strokes(L,prog);
+ lgw.style.opacity=locked?clamp((off-14)/(HOLD*.6)):clamp(off/24);
+ /* Punkte */
+ L.dots.forEach((c,i)=>{
+  if(locked&&state!=='armed'){dotLoading(c,i);return}
+  const appear=ePop(seg(prog,.55+i*.12,.67+i*.12));
+  if(armed){const b=bounceY(clock-dotDrop[i],HOVER);setDot(c,b.y,appear,b.k);dotLvl[i]=-b.y}
+  else{dotLvl[i]=lerp(dotLvl[i],HOVER,.25);setDot(c,-dotLvl[i],appear,0)}})}
+function logoScale(){let s=.86+.14*clamp(off/TH);if(armed||locked){s=1+.06*jPulse(clock-armT)}
+ if(state==='done'||state==='return')s=1+.08*jPulse(clock-doneT);return s}
+function hopAt(c,i,tl){const ph=((tl-i*HOP_GAP)%CYCLE+CYCLE)%CYCLE;
+ if(RM){c.style.opacity=.45+.55*(.5+.5*Math.cos(2*Math.PI*ph/CYCLE));setDot(c,0);return}
+ let y=0,k=0;if(ph<HOP_T){const q=ph/HOP_T;y=-HOP*4*q*(1-q)}else{const d=ph-HOP_T;k=d<.16?Math.exp(-d/.045)*.8:0}
+ setDot(c,y,1,k)}
+function dotLoading(c,i){
+ if(state==='loading'){const tl=clock-loadStart-.18;if(tl<0){/* erst die Fall-Animation fertig spielen */const b=bounceY(clock-dotDrop[i],HOVER);setDot(c,b.y,1,b.k);return}hopAt(c,i,tl);return}
+ c.style.opacity='';setDot(c,0,1,0)}
+
+/* ---------- Schleife ---------- */
+let last=performance.now();
+function tick(now){requestAnimationFrame(tick);
+ try{
+ let dt=Math.min(.05,(now-last)/1000)*slow;last=now;clock+=dt;
+ runDemo(dt);
+ if(state==='loading'){const tl=clock-loadStart-.18,need=Math.max(loadDur,CYCLE);
+  /* fertig erst, wenn alle drei Punkte gelandet sind und die Stauchung abgeklungen ist (Zyklusposition 0,76–0,84 s) */
+  const m=((tl%CYCLE)+CYCLE)%CYCLE;if(tl>=need&&(RM||m>=HOP_T+2*HOP_GAP+.16)){state='done';doneT=clock;armed=false}}
+ if(state==='done'&&clock-doneT>.35){state='return';target=0;insertCard()}
+ if(dragY===null){/* Feder (semi-implizit) */const sub=4,h=dt/sub;for(let i=0;i<sub;i++){const a=-K*(off-target)-D*vel;vel+=a*h;off+=vel*h}
+  if(RM&&state!=='loading'){off=lerp(off,target,.35)}}
+ if((state==='cancel'||state==='return')&&Math.abs(off)<.3&&Math.abs(vel)<5){off=0;vel=0;state='idle';locked=false;armed=false;dotLvl=[0,0,0]}
+ render();animCards();showPhase();
+ }catch(e){console.error(e)}}
+requestAnimationFrame(tick);
+
+/* ---------- Skalierung des Telefons ---------- */
+function fit(){const w=$('fit').clientWidth;scale=Math.min(1,w/376);$('phone').style.transform=scale<1?`scale(${scale})`:'';$('fit').style.height=(780*scale)+'px'}
+addEventListener('resize',fit);fit();
+</script>
+</body>
+</html>
